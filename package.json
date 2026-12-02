@@ -1,0 +1,85 @@
+{
+  "name": "cleantalk-mcp",
+  "version": "0.1.0",
+  "description": "CleanTalk MCP server: lets AI agents (Claude, Cursor, ChatGPT, n8n, Lovable, v0) check messages, sign-ups, emails and IP addresses for spam with the CleanTalk Anti-Spam and Database APIs. No CAPTCHA for visitors.",
+  "license": "MIT",
+  "homepage": "https://cleantalk.org/anti-spam-api?utm_source=npm&utm_medium=package&utm_campaign=cleantalk-mcp",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "modelcontextprotocol",
+    "ai-agent",
+    "claude",
+    "cursor",
+    "cleantalk",
+    "anti-spam",
+    "antispam",
+    "spam",
+    "spam check",
+    "spam detection",
+    "email validation",
+    "email verification",
+    "ip reputation",
+    "blocklist",
+    "bot detection",
+    "akismet alternative",
+    "captcha alternative"
+  ],
+  "author": {
+    "name": "CleanTalk",
+    "email": "plugins@cleantalk.org"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CleanTalk/cleantalk-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/CleanTalk/cleantalk-mcp/issues"
+  },
+  "mcpName": "io.github.cleantalk/cleantalk-mcp",
+  "engines": {
+    "node": ">=18"
+  },
+  "type": "module",
+  "bin": {
+    "cleantalk-mcp": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "server.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts src/cli.ts --format esm --dts --clean --target node18 --no-splitting && node -e \"require('fs').chmodSync('dist/cli.js', 0o755)\"",
+    "test": "npm run build && node --test test/server.test.mjs",
+    "test:live": "node test/live.mjs",
+    "lint": "tsc --noEmit",
+    "start": "node dist/cli.js",
+    "inspect": "npx @modelcontextprotocol/inspector node dist/cli.js",
+    "prepublishOnly": "npm run lint && npm run build"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "cleantalk-antispam": "^0.1.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsup": "^8.3.0",
+    "typescript": "^5.6.0"
+  }
+}

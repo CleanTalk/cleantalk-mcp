@@ -1,0 +1,37 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.cleantalk/cleantalk-mcp",
+  "description": "Check messages, sign-ups, emails and IPs for spam with CleanTalk Anti-Spam. No CAPTCHA, 1M+ sites blocklist.",
+  "title": "CleanTalk Anti-Spam",
+  "repository": {
+    "url": "https://github.com/CleanTalk/cleantalk-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://cleantalk.org/anti-spam-api",
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "cleantalk-mcp",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "CLEANTALK_AUTH_KEY",
+          "description": "CleanTalk Anti-Spam access key (cleantalk.org/my > Services)",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "CLEANTALK_DATABASE_API_KEY",
+          "description": "CleanTalk Block Lists (Database API) key for spam_check and email_check",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
