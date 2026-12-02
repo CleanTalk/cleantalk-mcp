@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "cleantalk": {
+      "command": "npx",
+      "args": ["-y", "cleantalk-mcp"],
+      "env": {
+        "CLEANTALK_AUTH_KEY": "your-access-key"
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "servers": {
+    "cleantalk": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "cleantalk-mcp"],
+      "env": {
+        "CLEANTALK_AUTH_KEY": "${input:cleantalk-key}"
+      }
+    }
+  },
+  "inputs": [
+    { "id": "cleantalk-key", "type": "promptString", "description": "CleanTalk access key", "password": true }
+  ]
+}
