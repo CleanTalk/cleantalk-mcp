@@ -1,5 +1,7 @@
 # CleanTalk MCP server
 
+<!-- mcp-name: io.github.cleantalk/cleantalk-mcp -->
+
 [![npm](https://img.shields.io/npm/v/cleantalk-mcp)](https://www.npmjs.com/package/cleantalk-mcp)
 [![CI](https://github.com/CleanTalk/cleantalk-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/CleanTalk/cleantalk-mcp/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/cleantalk-mcp)](./LICENSE)
