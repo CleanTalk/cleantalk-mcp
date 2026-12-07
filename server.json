@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.cleantalk/cleantalk-mcp",
-  "description": "Check messages, sign-ups, emails and IPs for spam with CleanTalk Anti-Spam. No CAPTCHA, 1M+ sites blocklist.",
+  "description": "Check messages, sign-ups, emails and IPs for spam with CleanTalk. No CAPTCHA, 1M+ sites blocklist.",
   "title": "CleanTalk Anti-Spam",
   "repository": {
     "url": "https://github.com/CleanTalk/cleantalk-mcp",
@@ -15,7 +15,9 @@
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "cleantalk-mcp",
       "version": "0.1.0",
-      "transport": { "type": "stdio" },
+      "transport": {
+        "type": "stdio"
+      },
       "environmentVariables": [
         {
           "name": "CLEANTALK_AUTH_KEY",
