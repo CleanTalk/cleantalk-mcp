@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 - 2026-12-07
+
+- Registry name is now `io.github.CleanTalk/cleantalk-mcp` (GitHub organization login is case-sensitive in the MCP Registry). No code changes.
+
 ## 0.1.0 - 2026-12-02
 
 First release.
