@@ -1,7 +1,7 @@
 # Publishes server.json to the official MCP Registry (registry.modelcontextprotocol.io).
 # Run it manually AFTER the npm version is approved on npmjs.com: the registry verifies
 # that the npm package exists and carries the matching "mcpName" in package.json.
-# Auth: GitHub OIDC, grants the io.github.cleantalk/* namespace. No secrets needed.
+# Auth: GitHub OIDC, grants the io.github.CleanTalk/* namespace (org login, case-sensitive). No secrets needed.
 
 name: Publish to MCP Registry
 
