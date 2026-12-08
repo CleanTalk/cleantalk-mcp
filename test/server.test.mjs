@@ -24,7 +24,7 @@ before(async () => {
       }
       if (url.pathname === "/db") {
         const p = new URLSearchParams(body);
-        if (url.searchParams.get("method_name") === "email_check") {
+        if (p.get("method_name") === "email_check") {
           const out = {};
           for (const e of p.get("emails").split(",")) out[e] = { result: e.startsWith("stop_") ? "EXISTS" : "NOT_EXISTS" };
           return res.end(JSON.stringify({ data: out }));
@@ -94,14 +94,46 @@ test("check_bot returns bot expectation", async () => {
   assert.equal(r.structuredContent.botExpectation, 0.9);
 });
 
-test("spam_check posts records and key as query", async () => {
+test("spam_check posts records, method and key in the body, never in the URL", async () => {
   const r = await client.callTool({ name: "spam_check", arguments: { ips: ["1.1.1.1"], emails: ["a@b.co"] } });
   assert.equal(r.isError, undefined);
   assert.equal(r.structuredContent.records["1.1.1.1"].spam_rate, 1);
   const last = seen.at(-1);
-  assert.equal(last.query.method_name, "spam_check");
-  assert.equal(last.query.auth_key, "testkey");
-  assert.equal(new URLSearchParams(last.body).get("records"), "1.1.1.1,a@b.co");
+  assert.deepEqual(last.query, {});
+  const body = new URLSearchParams(last.body);
+  assert.equal(body.get("method_name"), "spam_check");
+  assert.equal(body.get("auth_key"), "testkey");
+  assert.equal(body.get("records"), "1.1.1.1,a@b.co");
+});
+
+test("ip fields accept a single IP only (no comma-joined lists)", async () => {
+  const before = seen.length;
+  const r = await client.callTool({ name: "spam_check", arguments: { ips: ["1.1.1.1,2.2.2.2,3.3.3.3"] } });
+  assert.equal(r.isError, true);
+  assert.match(r.content[0].text, /IPv4 or IPv6/);
+  const bot = await client.callTool({ name: "check_bot", arguments: { ip: "not-an-ip" } });
+  assert.equal(bot.isError, true);
+  assert.equal(seen.length, before, "nothing was sent to the API");
+  const v6 = await client.callTool({ name: "spam_check", arguments: { ips: ["2001:db8::1"] } });
+  assert.equal(v6.isError, undefined);
+});
+
+test("database session limit stops agent loops", async () => {
+  const t = new StdioClientTransport({
+    command: process.execPath,
+    args: ["dist/cli.js"],
+    env: { ...process.env, CLEANTALK_AUTH_KEY: "testkey", CLEANTALK_DATABASE_ENDPOINT: `${baseUrl}/db`, CLEANTALK_DATABASE_SESSION_LIMIT: "3" },
+  });
+  const c = new Client({ name: "limit", version: "0" });
+  await c.connect(t);
+  const ok = await c.callTool({ name: "email_check", arguments: { emails: ["a@b.co", "c@d.co"] } });
+  assert.equal(ok.isError, undefined);
+  const over = await c.callTool({ name: "spam_check", arguments: { ips: ["1.1.1.1", "2.2.2.2"] } });
+  assert.equal(over.isError, true);
+  assert.match(over.content[0].text, /session limit/);
+  const one = await c.callTool({ name: "spam_check", arguments: { ips: ["1.1.1.1"] } });
+  assert.equal(one.isError, undefined);
+  await c.close();
 });
 
 test("spam_check rejects empty input and invalid email", async () => {
@@ -116,6 +148,38 @@ test("email_check returns per-address results", async () => {
   const r = await client.callTool({ name: "email_check", arguments: { emails: ["stop_email@example.com", "nobody@example.org"] } });
   assert.equal(r.structuredContent.emails["stop_email@example.com"].result, "EXISTS");
   assert.equal(r.structuredContent.emails["nobody@example.org"].result, "NOT_EXISTS");
+});
+
+test("version comes from package.json and --version agrees", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { execFileSync } = await import("node:child_process");
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  const { SERVER_VERSION, AGENT } = await import("../dist/index.js");
+  assert.equal(SERVER_VERSION, pkg.version);
+  assert.equal(AGENT, `mcp-cleantalk-${pkg.version.replace(/\./g, "")}`);
+  assert.equal(execFileSync(process.execPath, ["dist/cli.js", "--version"]).toString().trim(), pkg.version);
+  const serverJson = JSON.parse(readFileSync(new URL("../server.json", import.meta.url), "utf8"));
+  assert.equal(serverJson.version, pkg.version);
+  assert.equal(serverJson.packages[0].version, pkg.version);
+});
+
+test("env parsing: bad timeout falls back, non-https endpoint is rejected", async () => {
+  const { optionsFromEnv, DEFAULT_TIMEOUT_MS } = await import("../dist/index.js");
+  const origErr = console.error;
+  const warnings = [];
+  console.error = (m) => warnings.push(String(m));
+  try {
+    assert.equal(optionsFromEnv({ CLEANTALK_TIMEOUT_MS: "abc" }).timeoutMs, DEFAULT_TIMEOUT_MS);
+    assert.equal(optionsFromEnv({ CLEANTALK_TIMEOUT_MS: "0" }).timeoutMs, DEFAULT_TIMEOUT_MS);
+    assert.equal(optionsFromEnv({ CLEANTALK_TIMEOUT_MS: "2500" }).timeoutMs, 2500);
+    assert.equal(warnings.length, 2);
+  } finally {
+    console.error = origErr;
+  }
+  assert.throws(() => optionsFromEnv({ CLEANTALK_ENDPOINT: "http://evil.example/api2.0" }), /https/);
+  assert.throws(() => optionsFromEnv({ CLEANTALK_DATABASE_ENDPOINT: "ftp://x" }), /https/);
+  assert.equal(optionsFromEnv({ CLEANTALK_ENDPOINT: "http://127.0.0.1:9/api2.0" }).endpoint, "http://127.0.0.1:9/api2.0");
+  assert.equal(optionsFromEnv({ CLEANTALK_ENDPOINT: "https://moderate.cleantalk.org/api2.0" }).endpoint, "https://moderate.cleantalk.org/api2.0");
 });
 
 test("tools report a clear error when the key is missing", async () => {
