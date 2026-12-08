@@ -14,11 +14,18 @@
  */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { createRequire } from "node:module";
 import { CleanTalk, CleanTalkError } from "cleantalk-antispam";
 
 export const SERVER_NAME = "cleantalk";
-export const SERVER_VERSION = "0.1.0";
+/** Single source of truth for the version: package.json. */
+export const SERVER_VERSION: string = (createRequire(import.meta.url)("../package.json") as { version: string }).version;
+/** agent / User-Agent sent to CleanTalk, same format as other CleanTalk integrations (no dots). */
+export const AGENT = `mcp-cleantalk-${SERVER_VERSION.replace(/\./g, "")}`;
 export const DEFAULT_DATABASE_ENDPOINT = "https://api.cleantalk.org/";
+export const DEFAULT_TIMEOUT_MS = 8000;
+/** Default cap on Database API records (spam_check + email_check) per server process. */
+export const DEFAULT_DATABASE_SESSION_LIMIT = 10000;
 
 export interface CleanTalkMcpOptions {
   /** Anti-Spam access key (cleantalk.org/my > Services > Access key). Used by check_message, check_newuser, check_bot, spam_check. */
@@ -31,18 +38,48 @@ export interface CleanTalkMcpOptions {
   databaseEndpoint?: string;
   /** Request timeout in milliseconds. Default 8000. */
   timeoutMs?: number;
+  /** Max Database API records (spam_check + email_check) per server process, protects the paid quota from agent loops. 0 = no limit. Default 10000. */
+  databaseSessionLimit?: number;
   /** Custom fetch implementation. */
   fetch?: typeof fetch;
 }
 
-/** Read options from environment variables. Never logs the keys. */
+/** Endpoint overrides must be https. Plain http is allowed only for loopback (local tests and proxies). */
+export function validateEndpoint(name: string, value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error(`${name} is not a valid URL`);
+  }
+  const loopback = url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]" || url.hostname === "::1";
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) {
+    throw new Error(`${name} must use https (got ${url.protocol}//${url.hostname}). Keys are only sent over TLS.`);
+  }
+  return value;
+}
+
+/** Positive integer from an env variable, or the fallback (with a warning on stderr) when the value is missing or invalid. */
+function positiveIntFromEnv(name: string, value: string | undefined, fallback: number, allowZero = false): number {
+  if (value === undefined || value === "") return fallback;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < (allowZero ? 0 : 1)) {
+    console.error(`cleantalk-mcp: ${name}="${value}" is not a ${allowZero ? "non-negative" : "positive"} integer, using default ${fallback}`);
+    return fallback;
+  }
+  return n;
+}
+
+/** Read options from environment variables. Never logs the keys. Throws on an insecure endpoint override. */
 export function optionsFromEnv(env: NodeJS.ProcessEnv = process.env): CleanTalkMcpOptions {
   return {
     authKey: env.CLEANTALK_AUTH_KEY || env.CLEANTALK_API_KEY || undefined,
     databaseKey: env.CLEANTALK_DATABASE_API_KEY || undefined,
-    endpoint: env.CLEANTALK_ENDPOINT || undefined,
-    databaseEndpoint: env.CLEANTALK_DATABASE_ENDPOINT || undefined,
-    timeoutMs: env.CLEANTALK_TIMEOUT_MS ? Number(env.CLEANTALK_TIMEOUT_MS) : undefined,
+    endpoint: validateEndpoint("CLEANTALK_ENDPOINT", env.CLEANTALK_ENDPOINT),
+    databaseEndpoint: validateEndpoint("CLEANTALK_DATABASE_ENDPOINT", env.CLEANTALK_DATABASE_ENDPOINT),
+    timeoutMs: positiveIntFromEnv("CLEANTALK_TIMEOUT_MS", env.CLEANTALK_TIMEOUT_MS, DEFAULT_TIMEOUT_MS),
+    databaseSessionLimit: positiveIntFromEnv("CLEANTALK_DATABASE_SESSION_LIMIT", env.CLEANTALK_DATABASE_SESSION_LIMIT, DEFAULT_DATABASE_SESSION_LIMIT, true),
   };
 }
 
@@ -57,8 +94,8 @@ When to call which tool:
 
 Results: "allow: 0" or "isSpam: true" means block or send to moderation. codes explain the reason (BL = blocklisted, EMAIL_NOT_EXISTS, FAST_SUBMIT, STOP_LIST, ...). Each check_message / check_newuser call is logged in the CleanTalk dashboard under the returned requestId, so do not call them for test data in bulk. spam_check and email_check are read-only lookups.`;
 
-const ipSchema = z.string().min(3).max(45).describe("IP address of the visitor, IPv4 or IPv6");
-const emailSchema = z.string().email().max(254).describe("Email address of the visitor");
+const ipSchema = z.string().trim().ip({ message: "Expected a single IPv4 or IPv6 address" }).describe("IP address of the visitor, IPv4 or IPv6");
+const emailSchema = z.string().trim().email().max(254).describe("Email address of the visitor");
 
 function text(obj: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(obj, null, 2) }], structuredContent: obj as Record<string, unknown> };
@@ -72,7 +109,9 @@ function errorResult(err: unknown) {
 /** Builds the MCP server. Does not connect a transport. */
 export function createServer(options: CleanTalkMcpOptions = optionsFromEnv()): McpServer {
   const fetchImpl = options.fetch ?? globalThis.fetch;
-  const timeoutMs = options.timeoutMs ?? 8000;
+  const timeoutMs = options.timeoutMs && options.timeoutMs > 0 ? options.timeoutMs : DEFAULT_TIMEOUT_MS;
+  const sessionLimit = options.databaseSessionLimit ?? DEFAULT_DATABASE_SESSION_LIMIT;
+  let databaseRecordsUsed = 0;
 
   const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION, title: "CleanTalk Anti-Spam" }, { instructions: INSTRUCTIONS });
 
@@ -80,23 +119,26 @@ export function createServer(options: CleanTalkMcpOptions = optionsFromEnv()): M
     if (!options.authKey) {
       throw new Error("CLEANTALK_AUTH_KEY is not set. Get a free access key at https://cleantalk.org/register?platform=api and pass it as the CLEANTALK_AUTH_KEY environment variable of the MCP server.");
     }
-    return new CleanTalk({ apiKey: options.authKey, endpoint: options.endpoint, timeoutMs, fetch: fetchImpl, onError: "throw", agent: `mcp-cleantalk-${SERVER_VERSION.replace(/\./g, "")}` });
+    return new CleanTalk({ apiKey: options.authKey, endpoint: options.endpoint, timeoutMs, fetch: fetchImpl, onError: "throw", agent: AGENT });
   };
 
-  const databaseCall = async (params: Record<string, string>): Promise<unknown> => {
+  /** POST to the Database API. The key and method go in the body, never in the URL (URLs end up in proxy and APM logs). */
+  const databaseCall = async (params: Record<string, string>, recordCount: number): Promise<unknown> => {
     const key = options.databaseKey ?? options.authKey;
     if (!key) {
       throw new Error("Set CLEANTALK_DATABASE_API_KEY (or CLEANTALK_AUTH_KEY) to use the CleanTalk Database API. Keys: https://cleantalk.org/my?product_id=2");
     }
+    if (sessionLimit > 0 && databaseRecordsUsed + recordCount > sessionLimit) {
+      throw new Error(`Database API session limit reached: ${databaseRecordsUsed} of ${sessionLimit} records already checked by this server process. Restart the MCP server or raise CLEANTALK_DATABASE_SESSION_LIMIT (0 = no limit).`);
+    }
     const url = new URL(options.databaseEndpoint ?? DEFAULT_DATABASE_ENDPOINT);
-    url.searchParams.set("method_name", params.method_name);
-    url.searchParams.set("auth_key", key);
-    const body = new URLSearchParams();
-    for (const [k, v] of Object.entries(params)) if (k !== "method_name") body.set(k, v);
+    const body = new URLSearchParams({ auth_key: key });
+    for (const [k, v] of Object.entries(params)) body.set(k, v);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const res = await fetchImpl(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json", "User-Agent": `mcp-cleantalk-${SERVER_VERSION}` }, body, signal: controller.signal });
+      databaseRecordsUsed += recordCount;
+      const res = await fetchImpl(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json", "User-Agent": AGENT }, body, signal: controller.signal });
       const raw = await res.text();
       let json: { data?: unknown; error_message?: string; error_no?: number } = {};
       try {
@@ -156,7 +198,7 @@ export function createServer(options: CleanTalkMcpOptions = optionsFromEnv()): M
     async (args) => {
       try {
         const v = await needAuthKey().checkMessage({ message: args.message, ...toSubmission(args) });
-        return text({ isSpam: v.isSpam, isObviousSpam: v.isObviousSpam, reason: v.reason, codes: v.codes, requestId: v.requestId });
+        return text({ isSpam: v.isSpam, isObviousSpam: v.isObviousSpam, reason: v.reason ?? "", codes: v.codes ?? [], requestId: v.requestId });
       } catch (err) {
         return errorResult(err);
       }
@@ -176,7 +218,7 @@ export function createServer(options: CleanTalkMcpOptions = optionsFromEnv()): M
       try {
         if (!args.email && !args.ip) return errorResult(new Error("Pass at least email or ip"));
         const v = await needAuthKey().checkNewUser(toSubmission(args));
-        return text({ isSpam: v.isSpam, isObviousSpam: v.isObviousSpam, reason: v.reason, codes: v.codes, requestId: v.requestId });
+        return text({ isSpam: v.isSpam, isObviousSpam: v.isObviousSpam, reason: v.reason ?? "", codes: v.codes ?? [], requestId: v.requestId });
       } catch (err) {
         return errorResult(err);
       }
@@ -201,7 +243,7 @@ export function createServer(options: CleanTalkMcpOptions = optionsFromEnv()): M
     async (args) => {
       try {
         const v = await needAuthKey().checkBot({ ip: args.ip, eventToken: args.event_token, pageUrl: args.page_url, senderInfo: args.user_agent || args.referrer ? { USER_AGENT: args.user_agent, REFFERRER: args.referrer } : undefined });
-        return text({ isBot: v.isBot, botExpectation: v.botExpectation, reason: v.reason });
+        return text({ isBot: v.isBot, botExpectation: v.botExpectation, reason: v.reason ?? "" });
       } catch (err) {
         return errorResult(err);
       }
@@ -224,7 +266,7 @@ export function createServer(options: CleanTalkMcpOptions = optionsFromEnv()): M
         const records = [...(args.ips ?? []), ...(args.emails ?? [])];
         if (records.length === 0) return errorResult(new Error("Pass at least one IP or email"));
         if (records.length > 100) return errorResult(new Error("Maximum 100 records per call"));
-        const data = await databaseCall({ method_name: "spam_check", records: records.join(",") });
+        const data = await databaseCall({ method_name: "spam_check", records: records.join(",") }, records.length);
         return text({ records: data });
       } catch (err) {
         return errorResult(err);
@@ -242,7 +284,7 @@ export function createServer(options: CleanTalkMcpOptions = optionsFromEnv()): M
     },
     async (args) => {
       try {
-        const data = await databaseCall({ method_name: "email_check", emails: args.emails.join(",") });
+        const data = await databaseCall({ method_name: "email_check", emails: args.emails.join(",") }, args.emails.length);
         return text({ emails: data });
       } catch (err) {
         return errorResult(err);
