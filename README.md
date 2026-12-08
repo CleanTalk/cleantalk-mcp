@@ -74,7 +74,7 @@ See [examples/vscode-mcp.json](./examples/vscode-mcp.json): the same command wit
 
 ### Any other client
 
-Run `npx -y cleantalk-mcp` as a stdio server with the `CLEANTALK_AUTH_KEY` environment variable. Optional variables: `CLEANTALK_DATABASE_API_KEY`, `CLEANTALK_TIMEOUT_MS` (default 8000).
+Run `npx -y cleantalk-mcp` as a stdio server with the `CLEANTALK_AUTH_KEY` environment variable. Optional variables: `CLEANTALK_DATABASE_API_KEY`, `CLEANTALK_TIMEOUT_MS` (default 8000), `CLEANTALK_DATABASE_SESSION_LIMIT` (max spam_check/email_check records per server process, default 10000, 0 = no limit; protects the paid Database API quota from agent loops). Endpoint overrides (`CLEANTALK_ENDPOINT`, `CLEANTALK_DATABASE_ENDPOINT`) must be https, plain http is accepted only for localhost.
 
 ## Example prompts
 

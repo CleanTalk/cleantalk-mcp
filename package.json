@@ -1,6 +1,6 @@
 {
   "name": "cleantalk-mcp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "CleanTalk MCP server: lets AI agents (Claude, Cursor, ChatGPT, n8n, Lovable, v0) check messages, sign-ups, emails and IP addresses for spam with the CleanTalk Anti-Spam and Database APIs. No CAPTCHA for visitors.",
   "license": "MIT",
   "homepage": "https://cleantalk.org/anti-spam-api?utm_source=npm&utm_medium=package&utm_campaign=cleantalk-mcp",
