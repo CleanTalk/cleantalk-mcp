@@ -84,6 +84,10 @@ Run `npx -y cleantalk-mcp` as a stdio server with the `CLEANTALK_AUTH_KEY` envir
 - "The visitor 203.0.113.5 keeps hitting the pricing page. Is it a bot?"
 - "Review the comments in the moderation queue and tell me which ones to delete."
 
+## MCP or direct API?
+
+This server is for AI agents and the people working with them: cleaning a lead list, auditing sign-ups, moderating a queue with an assistant, prototyping an anti-spam flow in minutes. For production protection of a live form call CleanTalk directly from the form handler: the [cleantalk-antispam](https://www.npmjs.com/package/cleantalk-antispam) SDK, the [REST API](https://cleantalk.org/help/api-main) or a [CMS plugin](https://cleantalk.org/help/install). A direct call is faster, deterministic and costs one API request; a check through an agent adds an LLM round-trip to every submission.
+
 ## Programmatic use
 
 ```js
