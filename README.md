@@ -5,6 +5,11 @@
 [![npm](https://img.shields.io/npm/v/cleantalk-mcp)](https://www.npmjs.com/package/cleantalk-mcp)
 [![CI](https://github.com/CleanTalk/cleantalk-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/CleanTalk/cleantalk-mcp/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/cleantalk-mcp)](./LICENSE)
+[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.CleanTalk%2Fcleantalk--mcp-blue)](https://registry.modelcontextprotocol.io/v0/servers?search=cleantalk)
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_server-0098FF?logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=cleantalk&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22cleantalk-mcp%22%5D%2C%22env%22%3A%7B%22CLEANTALK_AUTH_KEY%22%3A%22%24%7Binput%3Acleantalk_key%7D%22%7D%7D&inputs=%5B%7B%22id%22%3A%22cleantalk_key%22%2C%22type%22%3A%22promptString%22%2C%22description%22%3A%22CleanTalk%20Anti-Spam%20access%20key%22%2C%22password%22%3Atrue%7D%5D)
+[![Add to Cursor](https://img.shields.io/badge/Cursor-Add_server-000000?logo=cursor&logoColor=white)](https://cursor.com/en/install-mcp?name=cleantalk&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImNsZWFudGFsay1tY3AiXSwiZW52Ijp7IkNMRUFOVEFMS19BVVRIX0tFWSI6IllPVVJfQU5USV9TUEFNX0FDQ0VTU19LRVkifX0=)
+
+<a href="https://glama.ai/mcp/servers/CleanTalk/cleantalk-mcp"><img width="380" height="200" src="https://glama.ai/mcp/servers/CleanTalk/cleantalk-mcp/badge" alt="CleanTalk MCP server" /></a>
 
 Let your AI agent check comments, contact forms, sign-ups, emails and IP addresses for spam.
 `cleantalk-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server for the [CleanTalk](https://cleantalk.org/anti-spam-api?utm_source=github&utm_medium=readme&utm_campaign=cleantalk-mcp) cloud: a blocklist built from spam activity on 1,000,000+ websites, email and IP reputation, mailbox verification and behaviour-based bot detection. No CAPTCHA for visitors.
@@ -99,6 +104,10 @@ await server.connect(new StdioServerTransport());
 ```
 
 `createServer(options)` returns a `McpServer` from `@modelcontextprotocol/sdk`, so you can mount it behind Streamable HTTP in your own service.
+
+## Try it online
+
+The server is listed on [Glama](https://glama.ai/mcp/servers/CleanTalk/cleantalk-mcp): browse the five tools and their schemas, check the quality score, and run the server against your key in the [MCP Inspector](https://glama.ai/mcp/inspector) before installing anything.
 
 ## Development
 
