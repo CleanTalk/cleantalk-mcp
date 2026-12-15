@@ -10,6 +10,7 @@
 [![Add to Cursor](https://img.shields.io/badge/Cursor-Add_server-000000?logo=cursor&logoColor=white)](https://cursor.com/en/install-mcp?name=cleantalk&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImNsZWFudGFsay1tY3AiXSwiZW52Ijp7IkNMRUFOVEFMS19BVVRIX0tFWSI6IllPVVJfQU5USV9TUEFNX0FDQ0VTU19LRVkifX0=)
 
 <a href="https://glama.ai/mcp/servers/CleanTalk/cleantalk-mcp"><img width="380" height="200" src="https://glama.ai/mcp/servers/CleanTalk/cleantalk-mcp/badge" alt="CleanTalk MCP server" /></a>
+[![M8ven Score](https://m8ven.ai/badge/mcp/cleantalk-cleantalk-mcp-mfw6hd?v=b9721157e856a66f90a7490328d51c00)](https://m8ven.ai/mcp/cleantalk-cleantalk-mcp-mfw6hd?s=readme)
 
 Let your AI agent check comments, contact forms, sign-ups, emails and IP addresses for spam.
 `cleantalk-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server for the [CleanTalk](https://cleantalk.org/anti-spam-api?utm_source=github&utm_medium=readme&utm_campaign=cleantalk-mcp) cloud: a blocklist built from spam activity on 1,000,000+ websites, email and IP reputation, mailbox verification and behaviour-based bot detection. No CAPTCHA for visitors.
