@@ -121,6 +121,7 @@ npm run inspect                # MCP Inspector UI
 
 ## Related
 
+- [CleanTalk for AI agents and developers](https://cleantalk.org/ai-agents): every CleanTalk tool an agent can use on one page: this MCP server, Node.js and PHP SDKs, templates for v0, Lovable and Supabase, Zapier and n8n, direct API.
 - [cleantalk-antispam](https://www.npmjs.com/package/cleantalk-antispam): the Node.js / TypeScript SDK this server is built on.
 - [cleantalk-bot-detector](https://www.npmjs.com/package/cleantalk-bot-detector): browser script that issues the `event_token` for behaviour-based checks.
 - [n8n-nodes-cleantalk](https://www.npmjs.com/package/n8n-nodes-cleantalk): CleanTalk node for n8n.
