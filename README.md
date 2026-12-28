@@ -134,3 +134,7 @@ The server sends only the fields you pass (message text, email, IP, user agent) 
 ## License
 
 MIT, CleanTalk Inc.
+
+## Related
+
+- [php-anticrawler](https://github.com/CleanTalk/php-anticrawler) - PHP library that blocks AI crawlers (GPTBot, ClaudeBot), scrapers and bad bots on the server side, no captcha.
